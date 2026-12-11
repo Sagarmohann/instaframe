@@ -1,0 +1,14 @@
+# Build output
+dist/
+*.zip
+*.crx
+*.pem
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Agent working notes (never tracked)
+CLAUDE.md
+AGENTS.md
