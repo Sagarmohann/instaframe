@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.3] - 2026-12-12
+
+- Arrow keys step frames: `←` / `→` one frame, `Shift` + `←` / `→` one second. `Space` plays and pauses, alongside `,` `.` and `K`.
+- While the panel is open these keys win over YouTube's and Instagram's own arrow and space keys.
+- Keys keep working after using the panel's speed, frame-rate or media menus or the scrub bar (focus used to stay on the control).
+- Space on a focused panel button no longer toggles play twice.
+
 ## [1.0.2] - 2026-12-11
 
 - YouTube frame rate now comes from YouTube's own player (the stream actually playing), as soon as the video loads: no need to press play, works at any speed, on Shorts and hover previews, and follows ads.

@@ -64,11 +64,11 @@ Open any Instagram post, reel or YouTube video and press **`Alt+Shift+F`** (or c
 | Key | Action |
 |---|---|
 | `Alt` + `Shift` + `F` | Show / hide the panel |
-| `,` / `.` | Step one frame back / forward |
-| `Shift` + `,` / `Shift` + `.` | Step one second back / forward |
-| `K` | Play / pause |
+| `←` / `→` or `,` / `.` | Step one frame back / forward |
+| `Shift` + `←` / `→` or `Shift` + `,` / `.` | Step one second back / forward |
+| `Space` or `K` | Play / pause |
 
-Frame and play keys work while the panel is open. On YouTube, `,` `.` and `K` match YouTube's own keys.
+These work whenever the panel is open and a video is on screen, even right after you used the panel's menus or scrub bar. While the panel is open they take over from the site's own keys (YouTube's 5-second arrow jumps, Instagram's carousel arrows); hide the panel to give them back. They never fire while you're typing in a search, comment or message box.
 
 ## How it works
 

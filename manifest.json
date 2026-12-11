@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "InstaFrame",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Playhead, frame-by-frame stepping, frame copy, GIF and video download for Instagram and YouTube.",
   "permissions": [
     "downloads",

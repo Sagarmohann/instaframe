@@ -629,33 +629,58 @@
     if (v) v.playbackRate = Number(ui.rate.value);
   });
 
+  // Keyboard, while the panel is open and a video is on screen:
+  //   Left / Right or , / .           one frame back / forward
+  //   Shift + Left / Right or , / .   one second back / forward
+  //   Space or K                      play / pause
+  // These win over the site's own keys (YouTube's 5-second arrow jumps,
+  // Instagram's carousel arrows) until the panel is hidden again.
+  const KEYS = { ArrowLeft: -1, ArrowRight: 1, Comma: -1, Period: 1 };
+  const TEXT_INPUT = /^(text|search|number|email|url|password|tel)$/i;
+  const isTyping = (t) => {
+    if (!t || t.nodeType !== 1) return false;
+    if (t.isContentEditable || t.tagName === "TEXTAREA") return true;
+    if (t.tagName === "INPUT") return TEXT_INPUT.test(t.type || "text");
+    // The panel's own menus and scrub bar don't keep the keys; the site's do.
+    if (t.tagName === "SELECT") return !root.contains(t);
+    return !!t.closest('[role="textbox"], [role="searchbox"], [role="combobox"]');
+  };
   window.addEventListener(
     "keydown",
     (e) => {
       if (!open || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
-      const isStep = e.code === "Comma" || e.code === "Period";
-      if (!isStep && !(e.code === "KeyK" && !e.shiftKey)) return;
-      // Never while typing: search boxes, comment and message boxes, the panel's own fields.
-      const t = e.composedPath()[0];
-      if (t && t.nodeType === 1) {
-        if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
-        if (t.closest('[role="textbox"], [role="searchbox"], [role="combobox"]')) return;
-      }
-      if (document.designMode === "on") return;
+      const dir = KEYS[e.code];
+      const isPlay = (e.code === "KeyK" || e.code === "Space") && !e.shiftKey;
+      if (!dir && !isPlay) return;
+      // Never while typing: search boxes, comment and message boxes, the panel's frame fields.
+      if (isTyping(e.composedPath()[0]) || document.designMode === "on") return;
       // With no video to act on, the key is left to the site.
       if (!current()) return;
-      if (isStep) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        step(e.code === "Comma" ? -1 : 1, e.shiftKey);
-      } else {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        togglePlay();
-      }
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (dir) step(dir, e.shiftKey);
+      else if (!e.repeat) togglePlay();
     },
     true
   );
+  // YouTube also reacts on keyup/keypress for some keys: swallow those too.
+  for (const ev of ["keyup", "keypress"])
+    window.addEventListener(
+      ev,
+      (e) => {
+        if (!open || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (!(e.code in KEYS) && e.code !== "KeyK" && e.code !== "Space") return;
+        if (isTyping(e.composedPath()[0]) || !current()) return;
+        // Space on a focused panel button would also "click" it on release.
+        if (e.code === "Space") e.preventDefault();
+        e.stopImmediatePropagation();
+      },
+      true
+    );
+  // A menu or the scrub bar keeps keyboard focus after use; hand it back so
+  // the arrow keys step frames again instead of changing the menu.
+  for (const el of [ui.rate, ui.fps, ui.sel, ui.seek])
+    el.addEventListener("change", () => el.blur());
 
   // ---------- frames ----------
   const nextPaint = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
