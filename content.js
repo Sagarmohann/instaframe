@@ -155,7 +155,7 @@
   .p {
     --label: rgba(255,255,255,.92); --label2: rgba(235,235,245,.6); --label3: rgba(235,235,245,.32);
     --fill: rgba(120,120,128,.24); --fill2: rgba(120,120,128,.36); --sep: rgba(255,255,255,.09);
-    --accent: #0a84ff; --red: #ff453a; --green: #30d158;
+    --accent: #f57c00; --red: #ff453a; --green: #30d158;
     width: 296px; color: var(--label);
     font: 13px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased; letter-spacing: -.005em;
@@ -183,7 +183,7 @@
          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M1 4.5 4 1.5 7 4.5M1 7.5 4 10.5 7 7.5' fill='none' stroke='rgba(235,235,245,.6)' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
          background-repeat: no-repeat; background-position: right 9px center; }
   .pop:hover { background-color: var(--fill2); }
-  .pop:focus-visible, .fld:focus-visible, button:focus-visible { box-shadow: 0 0 0 3px rgba(10,132,255,.5); outline: none; }
+  .pop:focus-visible, .fld:focus-visible, button:focus-visible { box-shadow: 0 0 0 3px rgba(245,124,0,.5); outline: none; }
   .pop option { background: #2c2c2e; color: #fff; }
   #sel { width: 100%; }
 
@@ -244,7 +244,7 @@
   .btn { border: 0; border-radius: 7px; padding: 6px 14px; font-size: 13px; font-weight: 500; background: var(--fill); }
   .btn:hover { background: var(--fill2); }
   .btn.pri { background: var(--accent); color: #fff; }
-  .btn.pri:hover { background: #3395ff; }
+  .btn.pri:hover { background: #ff8f1f; }
   .btn:disabled, .set:disabled { opacity: .45; }
 
   .st { font-size: 11px; color: var(--label2); min-height: 14px; margin-top: -4px; }

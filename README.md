@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="icons/icon128.png" width="96" alt="InstaFrame icon">
+<img src="docs/icon.png" width="128" alt="InstaFrame icon">
 
 # InstaFrame
 

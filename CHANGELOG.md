@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.1] - 2026-12-11
+
+- New icon: a film frame with an editor's playhead, on a magenta-to-orange tile.
+- Panel accent colour changed from blue to orange to match the icon.
+
 ## [1.0.0] - 2026-12-11
 
 First public release.
