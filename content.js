@@ -286,8 +286,9 @@
           </button>
         </div>
         <select class="pop sm r" id="fps" title="Frame rate used for frame steps and GIFs">
-          <option value="auto">Auto (30)</option><option value="24">24 fps</option><option value="25">25 fps</option>
-          <option value="30">30 fps</option><option value="50">50 fps</option><option value="60">60 fps</option>
+          <option value="auto">Auto (30)</option><option value="23.976">23.976 fps</option><option value="24">24 fps</option>
+          <option value="25">25 fps</option><option value="29.97">29.97 fps</option><option value="30">30 fps</option>
+          <option value="50">50 fps</option><option value="59.94">59.94 fps</option><option value="60">60 fps</option>
         </select>
       </div>
     </div>
@@ -457,24 +458,35 @@
   };
 
   // Frame-rate detection from the real frames the browser paints.
+  // Film and TV rates, including the NTSC ones (23.976 = 24000/1001 and so on).
+  const RATES = [24000 / 1001, 24, 25, 30000 / 1001, 30, 48, 50, 60000 / 1001, 60];
+  const snapRate = (raw) => RATES.reduce((a, b) => (Math.abs(b - raw) < Math.abs(a - raw) ? b : a));
+  const fmtFps = (f) => (Number.isInteger(f) ? String(f) : f.toFixed(3).replace(/\.?0+$/, ""));
   const fpsSeen = new WeakMap();
   function watchFps(v) {
     if (!v.requestVideoFrameCallback || fpsSeen.has(v)) return;
-    const st = { last: null, deltas: [], fps: null };
+    const st = { last: null, deltas: [], fps: null, raw: 0, n: 0 };
     fpsSeen.set(v, st);
     // The same <video> gets a new film (next reel, next YouTube page): measure again.
-    v.addEventListener("loadstart", () => { st.last = null; st.deltas.length = 0; st.fps = null; });
+    v.addEventListener("loadstart", () => { st.last = null; st.deltas.length = 0; st.fps = null; st.raw = 0; st.n = 0; });
     const cb = (_, meta) => {
       // Above 1x the browser skips frames, which would read as a lower frame rate.
       if (st.last !== null && !v.paused && v.playbackRate <= 1) {
         const dm = meta.mediaTime - st.last;
         if (dm > 0.005 && dm < 0.2) {
           st.deltas.push(dm);
-          if (st.deltas.length > 40) st.deltas.shift();
+          if (st.deltas.length > 120) st.deltas.shift();
+          // The median throws out skipped frames; the mean of the rest is
+          // precise enough to tell 23.976 from 24, even when the file's
+          // timestamps are whole milliseconds (41, 42, 42, 41... ms).
           const sorted = [...st.deltas].sort((a, b) => a - b);
           const med = sorted[Math.floor(sorted.length / 2)];
-          const raw = 1 / med;
-          st.fps = [24, 25, 30, 50, 60].reduce((a, b) => (Math.abs(b - raw) < Math.abs(a - raw) ? b : a));
+          const kept = st.deltas.filter((d) => d > med * 0.5 && d < med * 1.5);
+          if (kept.length >= 8) {
+            st.raw = kept.length / kept.reduce((a, b) => a + b, 0);
+            st.n = kept.length;
+            st.fps = snapRate(st.raw);
+          }
         }
       }
       st.last = meta.mediaTime;
@@ -482,11 +494,22 @@
     };
     v.requestVideoFrameCallback(cb);
   }
-  const fpsOf = (v) => {
-    if (ui.fps.value !== "auto") return Number(ui.fps.value);
+  // Auto frame rate and where it came from. On YouTube the player itself says
+  // (yt-fps.js), but only in whole numbers: frame timing measured while the
+  // video plays decides whether "24" is really 23.976.
+  const autoFps = (v) => {
     const st = fpsSeen.get(v);
-    return (st && st.fps) || 30;
+    const yt = Number(v.dataset && v.dataset.ifYtFps) || 0;
+    if (yt) {
+      const ntsc = (yt * 1000) / 1001;
+      if (Number.isInteger(yt) && yt % 6 === 0 && st && st.n >= 40 && Math.abs(st.raw - ntsc) < Math.abs(st.raw - yt))
+        return { fps: ntsc, how: "from YouTube" };
+      return { fps: yt, how: "from YouTube" };
+    }
+    if (st && st.fps) return { fps: st.fps, how: "detected" };
+    return { fps: 30, how: "estimated" };
   };
+  const fpsOf = (v) => (ui.fps.value !== "auto" ? Number(ui.fps.value) : autoFps(v).fps);
   // Frames are numbered from 1. Seeking lands in the middle of a frame so the
   // browser always shows that exact frame, never its neighbour.
   // A live stream has no length (Infinity) and a video still loading has NaN:
@@ -565,14 +588,14 @@
         if (![...ui.rate.options].some((o) => o.value === rate)) ui.rate.add(new Option(Number(v.playbackRate.toFixed(2)) + "\u00d7", rate));
         ui.rate.value = rate;
       }
-      const st = fpsSeen.get(v);
-      const auto = `Auto (${(st && st.fps) || 30})`;
+      const af = autoFps(v);
+      const auto = `Auto (${fmtFps(af.fps)})`;
       if (ui.fps.options[0].text !== auto) ui.fps.options[0].text = auto;
       {
         const fps = fpsOf(v);
         const total = totalFrames(v);
-        const how = ui.fps.value === "auto" ? (st && st.fps ? "\u00b7 detected" : "\u00b7 estimated") : "";
-        setText(ui.info, `Frame ${frameOf(v)}${isFinite(total) ? " of " + total : ""} \u00b7 ${fps} fps ${how}`.trim());
+        const how = ui.fps.value === "auto" ? "\u00b7 " + af.how : "";
+        setText(ui.info, `Frame ${frameOf(v)}${isFinite(total) ? " of " + total : ""} \u00b7 ${fmtFps(fps)} fps ${how}`.trim());
       }
     } else {
       setText(ui.tc, "\u2013:\u2013\u2013");

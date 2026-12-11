@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2] - 2026-12-11
+
+- YouTube frame rate now comes from YouTube's own player (the stream actually playing), as soon as the video loads: no need to press play, works at any speed, on Shorts and hover previews, and follows ads.
+- NTSC rates (23.976, 29.97, 59.94) are told apart from 24, 30 and 60 by timing the real frames, so frame numbers no longer drift on long videos.
+- Frame-rate menu adds 23.976, 29.97 and 59.94.
+- The panel says where the rate came from: from YouTube, detected or estimated.
+
 ## [1.0.1] - 2026-12-11
 
 - New icon: a film frame with an editor's playhead, on a magenta-to-orange tile.

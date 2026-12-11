@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "InstaFrame",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Playhead, frame-by-frame stepping, frame copy, GIF and video download for Instagram and YouTube.",
   "permissions": [
     "downloads",
@@ -43,6 +43,16 @@
       ],
       "js": [
         "hook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "yt-fps.js"
       ],
       "run_at": "document_start",
       "world": "MAIN"

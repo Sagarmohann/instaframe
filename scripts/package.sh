@@ -8,7 +8,7 @@ out="dist/InstaFrame-v${version}.zip"
 rm -f "$out"
 stage=$(mktemp -d)
 mkdir -p "$stage/InstaFrame"
-cp manifest.json background.js content.js gif.js hook.js LICENSE "$stage/InstaFrame/"
+cp manifest.json background.js content.js gif.js hook.js yt-fps.js LICENSE "$stage/InstaFrame/"
 cp -R icons "$stage/InstaFrame/"
 (cd "$stage" && zip -qrX "$OLDPWD/$out" InstaFrame)
 rm -rf "$stage"

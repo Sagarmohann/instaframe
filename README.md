@@ -26,7 +26,7 @@ Instagram gives you no scrub bar, and neither site lets you step through a video
 |---|---|
 | 🎯 **Smart media picker** | Follows the video you can actually see, or lock onto one. An open post wins over the feed behind it. |
 | ⏯ **Playhead** | Play / pause, time to 1/100 s, speed 0.1x to 2x, and a scrub bar Instagram doesn't have. |
-| 🎞 **Frame stepping** | Previous / Next move exactly one frame. Shows *Frame 94 of 2218*; the frame rate is detected while playing (or set 24/25/30/50/60). |
+| 🎞 **Frame stepping** | Previous / Next move exactly one frame. Shows *Frame 94 of 2218*. On YouTube the frame rate comes straight from the player the moment a video loads; elsewhere it is measured while playing. Handles 23.976, 29.97 and 59.94 (or set it by hand). |
 | 🖼 **Frame capture** | Copy the current frame to the clipboard or save it as a PNG, at full video resolution. |
 | 🌀 **GIF maker** | Set start and end frames, then copy or save an animated GIF at 320/480/640 px or full size (up to 600 frames). Encoder built in, no libraries. |
 | ⬇️ **Download** | Instagram: the original MP4 with audio. YouTube: copies a ready `yt-dlp` command for a 1080p H.264 MP4. |
@@ -95,6 +95,15 @@ Paste it in a terminal ([install yt-dlp](https://github.com/yt-dlp/yt-dlp#instal
 </details>
 
 <details>
+<summary><b>Frame rate detection</b></summary>
+
+Frame-exact stepping needs the exact frame rate. On YouTube, `yt-fps.js` asks the player which stream it is playing and reads that stream's frame rate (the same number as the "@24" in *Stats for nerds*), so it is right before you press play, at any speed, on watch pages, Shorts and hover previews. During an ad it follows the ad.
+
+YouTube reports whole numbers only, so while the video plays InstaFrame also times the real frames and switches 24 to 23.976 (or 30 to 29.97, 60 to 59.94) when the timing shows an NTSC film. On Instagram the timing is the only source. The panel shows where the rate came from: *from YouTube*, *detected* or *estimated*.
+
+</details>
+
+<details>
 <summary><b>Copying a GIF</b></summary>
 
 Chrome only lets extensions put PNG images on the clipboard. **Copy animated GIF** therefore copies the GIF as an embedded image: apps with rich paste (Google Docs, Gmail, Notion) keep it animated, while apps that only accept files (Figma, Slack) may paste nothing. Use **Save GIF** and drag the file in instead.
@@ -115,6 +124,7 @@ manifest.json    Extension manifest (MV3)
 content.js       The floating panel (shadow DOM), playhead, frames, GIF UI
 gif.js           Animated GIF encoder: median-cut palette + LZW, no dependencies
 hook.js          Instagram only: catches real MP4 links from the page's data
+yt-fps.js        YouTube only: reads the playing stream's frame rate from the player
 background.js    Service worker: toggle, downloads, screenshot fallback
 scripts/         package.sh builds the release zip
 ```
