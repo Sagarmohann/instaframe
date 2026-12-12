@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.0] - 2026-12-12
+
+- **X support** (x.com and twitter.com): the full panel on feed, post and reply videos. Download saves the original MP4 at the highest resolution X offers, matched to the exact video on screen.
+- **LinkedIn support**: the full panel on feed and post videos. The frame rate is read from LinkedIn's own file before playback, Download saves the largest MP4, and Copy Frame and GIFs read exact frames through a hidden copy of the file instead of a screenshot.
+
 ## [1.0.3] - 2026-12-12
 
 - Arrow keys step frames: `←` / `→` one frame, `Shift` + `←` / `→` one second. `Space` plays and pauses, alongside `,` `.` and `K`.

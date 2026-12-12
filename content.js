@@ -36,8 +36,12 @@
       }
     });
 
-  const yt = location.hostname.endsWith("youtube.com");
-  const site = yt ? "youtube" : "instagram";
+  const host_ = location.hostname;
+  const yt = host_.endsWith("youtube.com");
+  const xs = host_ === "x.com" || host_.endsWith(".x.com") || host_.endsWith("twitter.com");
+  const li = host_.endsWith("linkedin.com");
+  const site = yt ? "youtube" : xs ? "x" : li ? "linkedin" : "instagram";
+  const SITE_NAME = { youtube: "YouTube", x: "X", linkedin: "LinkedIn", instagram: "Instagram" }[site];
   // YouTube enforces Trusted Types, so markup goes through a named policy.
   let ttPolicy = null;
   try {
@@ -104,8 +108,48 @@
     const fromLink = ytId(link && link.getAttribute("href"));
     return v.closest("ytd-miniplayer") ? fromLink || ytId(location.href) : ytId(location.href) || fromLink;
   }
+  // X: the poster image names the video's media id, the same id that is in
+  // every MP4 link x-hook.js catches. GIFs use a name instead of a number.
+  const xMediaId = (v) => {
+    const m = (v.poster || "").match(/\/(?:ext_tw_video_thumb|amplify_video_thumb)\/(\d+)\/|\/tweet_video_thumb\/([\w-]+)\./);
+    return m ? m[1] || m[2] : null;
+  };
+  const xTweetId = (v) => {
+    const box = v.closest("article");
+    const t = box && box.querySelector("a[href*='/status/'] time");
+    const a = t && t.closest("a[href]");
+    const m = (a && a.getAttribute("href") || "").match(/\/status\/(\d+)/) || location.pathname.match(/\/status\/(\d+)/);
+    return m ? m[1] : null;
+  };
+  // LinkedIn: the post's activity id, from the post box or the address bar.
+  const liActivityId = (v) => {
+    const box = v.closest("[data-urn*='activity:'], [data-id*='activity:']");
+    const urn = box && (box.getAttribute("data-urn") || box.getAttribute("data-id"));
+    const m = (urn || "").match(/activity:(\d+)/) || location.pathname.match(/activity[-:](\d+)/);
+    if (m) return m[1];
+    const a = (v.currentSrc || "").match(/\/vid\/v2\/([\w-]+)\//);
+    return a ? a[1] : null;
+  };
+  // LinkedIn lists its MP4s on the video (data-sources); the largest wins.
+  // Their names carry the frame rate too: mp4-720p-30fp-crf28.
+  const liSources = (v) => {
+    let list = [];
+    try { list = JSON.parse(v.getAttribute("data-sources") || "[]"); } catch {}
+    if (!Array.isArray(list)) list = [];
+    const out = list.filter((x) => x && typeof x.src === "string" && x.src.startsWith("https://"));
+    if (!out.length && v.currentSrc && v.currentSrc.startsWith("https://")) out.push({ src: v.currentSrc });
+    const p = (x) => Number(((x.src.match(/mp4-(\d+)p/) || [])[1]) || 0);
+    return out.sort((a, b) => p(b) - p(a));
+  };
+  const liFps = (v) => {
+    const m = (v.currentSrc || "").match(/mp4-\d+p-(\d+(?:\.\d+)?)fp/) || (liSources(v)[0] || { src: "" }).src.match(/mp4-\d+p-(\d+(?:\.\d+)?)fp/);
+    const f = m ? Number(m[1]) : 0;
+    return f > 0 && f <= 240 ? f : 0;
+  };
   function codeFor(v) {
     if (yt) return ytIdFor(v);
+    if (xs) return xTweetId(v) || xMediaId(v);
+    if (li) return liActivityId(v);
     const box = v.closest("article");
     if (box) {
       // The post's timestamp always links to the post itself.
@@ -125,6 +169,10 @@
     return code && code === postCode(location.pathname) && Number.isSafeInteger(n) && n > 0 ? n : null;
   };
   function findMedia(v) {
+    if (xs) {
+      const id = xMediaId(v);
+      return (id && media.get("id:" + id)) || null;
+    }
     const all = [...media.values()];
     const code = codeFor(v);
     const dur = isFinite(v.duration) ? v.duration : null;
@@ -351,6 +399,8 @@
     ui.dl.querySelector("small").textContent = "yt-dlp";
     ui.dl.title = "YouTube can't be saved from the browser. This copies a yt-dlp command (1080p H.264 MP4).";
   }
+  if (xs) ui.dl.title = "Saves the original MP4 at the highest resolution X offers.";
+  if (li) ui.dl.title = "Saves the MP4 at the highest resolution LinkedIn offers.";
   ui.seg.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-w]");
     if (!b) return;
@@ -499,12 +549,14 @@
   // video plays decides whether "24" is really 23.976.
   const autoFps = (v) => {
     const st = fpsSeen.get(v);
-    const yt = Number(v.dataset && v.dataset.ifYtFps) || 0;
-    if (yt) {
-      const ntsc = (yt * 1000) / 1001;
-      if (Number.isInteger(yt) && yt % 6 === 0 && st && st.n >= 40 && Math.abs(st.raw - ntsc) < Math.abs(st.raw - yt))
-        return { fps: ntsc, how: "from YouTube" };
-      return { fps: yt, how: "from YouTube" };
+    const hinted = (Number(v.dataset && v.dataset.ifYtFps) || 0) || (li ? liFps(v) : 0);
+    const from = yt ? "from YouTube" : "from LinkedIn";
+    const yt_ = hinted;
+    if (yt_) {
+      const ntsc = (yt_ * 1000) / 1001;
+      if (Number.isInteger(yt_) && yt_ % 6 === 0 && st && st.n >= 40 && Math.abs(st.raw - ntsc) < Math.abs(st.raw - yt_))
+        return { fps: ntsc, how: from };
+      return { fps: yt_, how: from };
     }
     if (st && st.fps) return { fps: st.fps, how: "detected" };
     return { fps: 30, how: "estimated" };
@@ -685,13 +737,59 @@
   // ---------- frames ----------
   const nextPaint = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   let tookShot = false; // the last frameBlob() was a screenshot, not the real frame
+  // Can the panel read this video's pixels? A video from another server
+  // (LinkedIn's MP4s) can be drawn but not read back.
+  const readable = (v) => {
+    try {
+      const c = document.createElement("canvas");
+      c.width = c.height = 1;
+      const g = c.getContext("2d");
+      g.drawImage(v, 0, 0, 1, 1);
+      g.getImageData(0, 0, 1, 1);
+      return true;
+    } catch { return false; }
+  };
+  // For such a video, a hidden second copy of the same file loaded with CORS
+  // (which LinkedIn's video server allows) can be read. It is seeked to the
+  // same time as the one on screen, so the frame is exact and nothing of the
+  // page gets into it.
+  const twins = new WeakMap();
+  function twinFor(v) {
+    const src = v.currentSrc;
+    if (!src || !src.startsWith("https://")) return Promise.resolve(null);
+    const old = twins.get(v);
+    if (old && old.src === src) return old.ready;
+    const t = document.createElement("video");
+    t.crossOrigin = "anonymous";
+    t.muted = true;
+    t.preload = "auto";
+    t.playsInline = true;
+    const ready = new Promise((res) => {
+      const done = (ok) => { clearTimeout(to); res(ok && readable(t) ? t : null); };
+      t.addEventListener("loadeddata", () => done(true), { once: true });
+      t.addEventListener("error", () => done(false), { once: true });
+      const to = setTimeout(() => done(false), 15000);
+    });
+    t.src = src;
+    twins.set(v, { src, ready });
+    return ready;
+  }
+  // The frame on screen, or the same frame from the readable copy.
+  async function readableSource(v) {
+    if (readable(v)) return v;
+    const t = await twinFor(v);
+    if (!t) return null;
+    if (!(await seekTo(t, v.currentTime, 0.5 / fpsOf(v), true))) return null;
+    return t;
+  }
   async function frameBlob(v) {
     tookShot = false;
     if (!v.videoWidth || !v.videoHeight) throw new Error("the video has not loaded yet");
+    const src = (await readableSource(v)) || v;
     const c = document.createElement("canvas");
-    c.width = v.videoWidth;
-    c.height = v.videoHeight;
-    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+    c.width = src.videoWidth;
+    c.height = src.videoHeight;
+    c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
     try {
       return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("empty"))), "image/png"));
     } catch {
@@ -789,7 +887,8 @@
   // Seeks and waits until the frame at time t is the one on screen. `tol` is
   // how far a painted frame's own time may be from t and still be that frame.
   // Gives false if the video never got there (that part hasn't loaded).
-  const seekTo = (v, t, tol) =>
+  // `quick`: a hidden copy never paints, so "seeked" alone means it's there.
+  const seekTo = (v, t, tol, quick) =>
     new Promise((resolve) => {
       let done = false, seeked = false, painted = false, soon = 0;
       const finish = (ok) => {
@@ -803,7 +902,7 @@
       const onSeek = () => {
         seeked = true;
         // A hidden tab never paints, and the frame is already decoded once "seeked" fires.
-        if (painted || document.hidden) finish(true);
+        if (painted || quick || document.hidden) finish(true);
         else if (v.requestVideoFrameCallback) soon = setTimeout(() => finish(true), 250);
         else requestAnimationFrame(() => requestAnimationFrame(() => finish(true)));
       };
@@ -818,7 +917,8 @@
       };
       v.addEventListener("seeked", onSeek);
       const late = setTimeout(() => finish(seeked), 5000);
-      if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(onFrame);
+      if (v.requestVideoFrameCallback && !quick) v.requestVideoFrameCallback(onFrame);
+      if (quick && Math.abs(v.currentTime - t) < 1e-6 && v.readyState >= 2) return finish(true);
       v.currentTime = t;
     });
 
@@ -851,18 +951,25 @@
     const back = v.currentTime;
     const wasPaused = v.paused;
     v.pause();
+    // Frames come from the video itself, or from its readable copy (LinkedIn).
+    let src = v;
+    if (!readable(v)) {
+      status("Loading a readable copy of the video\u2026");
+      src = await twinFor(v);
+      if (!src) throw new Error(SITE_NAME + " blocked reading this video's frames, so a GIF can't be made from it.");
+    }
     const cs = 100 / (fps / every);
     try {
       for (let i = 0; i < count; i++) {
         if (!v.isConnected) throw new Error("The video left the page before the GIF was finished.");
-        if (!(await seekTo(v, frameTime(v, s + i * every), 0.75 / fps)))
+        if (!(await seekTo(src, frameTime(v, s + i * every), 0.75 / fps, src !== v)))
           throw new Error(`Frame ${s + i * every} didn't load in time. Let that part of the video load, then try again.`);
-        ctx.drawImage(v, 0, 0, w, h);
+        ctx.drawImage(src, 0, 0, w, h);
         let px;
         try {
           px = ctx.getImageData(0, 0, w, h).data;
         } catch {
-          throw new Error((yt ? "YouTube" : "Instagram") + " blocked reading this video's frames, so a GIF can't be made from it.");
+          throw new Error(SITE_NAME + " blocked reading this video's frames, so a GIF can't be made from it.");
         }
         const delay = Math.round((i + 1) * cs) - Math.round(i * cs);
         enc.addFrame(px, delay);
@@ -944,18 +1051,28 @@
     const v = current();
     if (!v) return status("No video on screen.", "err");
     if (yt) return copyYtDlp(v);
-    const m = findMedia(v);
-    let url = m && m.url;
+    let url = null, code = null;
+    if (li) {
+      const best = liSources(v)[0];
+      url = best && best.src;
+      code = codeFor(v);
+    } else {
+      const m = findMedia(v);
+      url = m && m.url;
+      code = xs ? codeFor(v) : (m && m.code) || codeFor(v);
+    }
     if (!url && v.currentSrc && !v.currentSrc.startsWith("blob:")) url = v.currentSrc;
     if (!url)
       return status(
-        `No link for ${codeFor(v) || "this video"} yet (${media.size} caught on this page). Reload the page, or open the reel on its own page.`,
+        xs
+          ? "No MP4 link for this video yet. Reload the page or open the post on its own page, then try again."
+          : `No link for ${codeFor(v) || "this video"} yet (${media.size} caught on this page). Reload the page, or open the reel on its own page.`,
         "err"
       );
-    const code = safeName((m && m.code) || codeFor(v));
+    const name = `${site}_${safeName(code)}.mp4`;
     status("Starting download\u2026");
-    const res = await send({ type: "download", url, filename: `instagram_${code}.mp4` });
-    status(res.ok ? `Downloading instagram_${code}.mp4` : "Download failed: " + (res.error || "unknown"), res.ok ? "ok" : "err");
+    const res = await send({ type: "download", url, filename: name });
+    status(res.ok ? `Downloading ${name}` : "Download failed: " + (res.error || "unknown"), res.ok ? "ok" : "err");
   });
 
   // ---------- open / close / drag ----------

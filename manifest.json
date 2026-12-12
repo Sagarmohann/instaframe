@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "InstaFrame",
-  "version": "1.0.3",
-  "description": "Playhead, frame-by-frame stepping, frame copy, GIF and video download for Instagram and YouTube.",
+  "version": "1.1.0",
+  "description": "Playhead, frame-by-frame stepping, frame copy, GIF and video download for Instagram, YouTube, X and LinkedIn.",
   "permissions": [
     "downloads",
     "activeTab",
@@ -10,7 +10,12 @@
   ],
   "host_permissions": [
     "https://www.instagram.com/*",
-    "https://www.youtube.com/*"
+    "https://www.youtube.com/*",
+    "https://x.com/*",
+    "https://twitter.com/*",
+    "https://mobile.x.com/*",
+    "https://mobile.twitter.com/*",
+    "https://www.linkedin.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -59,8 +64,26 @@
     },
     {
       "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*",
+        "https://mobile.x.com/*",
+        "https://mobile.twitter.com/*"
+      ],
+      "js": [
+        "x-hook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
         "https://www.instagram.com/*",
-        "https://www.youtube.com/*"
+        "https://www.youtube.com/*",
+        "https://x.com/*",
+        "https://twitter.com/*",
+        "https://mobile.x.com/*",
+        "https://mobile.twitter.com/*",
+        "https://www.linkedin.com/*"
       ],
       "js": [
         "gif.js",

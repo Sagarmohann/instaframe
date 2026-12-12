@@ -4,7 +4,7 @@
 
 # InstaFrame
 
-**Frame-by-frame playhead for Instagram and YouTube.**
+**Frame-by-frame playhead for Instagram, YouTube, X and LinkedIn.**
 Scrub, step one frame at a time, grab full-resolution stills, make GIFs and download videos, right in the browser.
 
 [![Latest release](https://img.shields.io/github/v/release/sagarmohansingh02-cloud/instaframe?label=download&color=E1306C)](https://github.com/sagarmohansingh02-cloud/instaframe/releases/latest)
@@ -18,7 +18,7 @@ Scrub, step one frame at a time, grab full-resolution stills, make GIFs and down
 
 ---
 
-Instagram gives you no scrub bar, and neither site lets you step through a video frame by frame. InstaFrame adds a small floating panel that does, built for editors, motion designers and anyone who studies video as reference.
+Instagram and X give you no scrub bar, and none of these sites lets you step through a video frame by frame. InstaFrame adds a small floating panel that does, built for editors, motion designers and anyone who studies video as reference.
 
 ## Features
 
@@ -29,8 +29,10 @@ Instagram gives you no scrub bar, and neither site lets you step through a video
 | 🎞 **Frame stepping** | Previous / Next move exactly one frame. Shows *Frame 94 of 2218*. On YouTube the frame rate comes straight from the player the moment a video loads; elsewhere it is measured while playing. Handles 23.976, 29.97 and 59.94 (or set it by hand). |
 | 🖼 **Frame capture** | Copy the current frame to the clipboard or save it as a PNG, at full video resolution. |
 | 🌀 **GIF maker** | Set start and end frames, then copy or save an animated GIF at 320/480/640 px or full size (up to 600 frames). Encoder built in, no libraries. |
-| ⬇️ **Download** | Instagram: the original MP4 with audio. YouTube: copies a ready `yt-dlp` command for a 1080p H.264 MP4. |
-| 📺 **YouTube support** | Videos, Shorts and hover previews. The panel follows the player into fullscreen. |
+| ⬇️ **Download** | Instagram and X: the original MP4 with audio (X at the highest resolution it offers). LinkedIn: the largest MP4. YouTube: copies a ready `yt-dlp` command for a 1080p H.264 MP4. |
+| 📺 **YouTube** | Videos, Shorts and hover previews. The panel follows the player into fullscreen. |
+| 𝕏 **X** | Feed, posts and replies, on x.com and twitter.com. |
+| 💼 **LinkedIn** | Feed and post pages. The frame rate comes from LinkedIn's own file, and frames are read exactly (no screenshots). |
 
 ## Install
 
@@ -40,7 +42,7 @@ InstaFrame isn't on the Chrome Web Store yet, so install it in developer mode. I
 2. Open **`chrome://extensions`**.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select the unzipped **`InstaFrame`** folder.
-5. Pin the extension, then reload any open Instagram or YouTube tab.
+5. Pin the extension, then reload any open Instagram, YouTube, X or LinkedIn tab.
 
 Works in Chrome, Edge, Brave, Arc and other Chromium browsers.
 
@@ -57,7 +59,7 @@ Then follow steps 2 to 5 above and select the cloned `instaframe` folder. After 
 
 ## Usage
 
-Open any Instagram post, reel or YouTube video and press **`Alt+Shift+F`** (or click the toolbar icon) to show the panel. Drag it anywhere; it remembers where you left it.
+Open any Instagram post or reel, YouTube video, X post or LinkedIn post with a video and press **`Alt+Shift+F`** (or click the toolbar icon) to show the panel. Drag it anywhere; it remembers where you left it.
 
 ### Keyboard shortcuts
 
@@ -68,7 +70,7 @@ Open any Instagram post, reel or YouTube video and press **`Alt+Shift+F`** (or c
 | `Shift` + `←` / `→` or `Shift` + `,` / `.` | Step one second back / forward |
 | `Space` or `K` | Play / pause |
 
-These work whenever the panel is open and a video is on screen, even right after you used the panel's menus or scrub bar. While the panel is open they take over from the site's own keys (YouTube's 5-second arrow jumps, Instagram's carousel arrows); hide the panel to give them back. They never fire while you're typing in a search, comment or message box.
+These work whenever the panel is open and a video is on screen, even right after you used the panel's menus or scrub bar. While the panel is open they take over from the site's own keys (YouTube's 5-second arrow jumps, Instagram's carousel arrows, X's `K` for the previous post); hide the panel to give them back. They never fire while you're typing in a search, comment or message box.
 
 ## How it works
 
@@ -95,11 +97,25 @@ Paste it in a terminal ([install yt-dlp](https://github.com/yt-dlp/yt-dlp#instal
 </details>
 
 <details>
+<summary><b>X download</b></summary>
+
+X streams video in pieces, so the page has no file to save. Every MP4 X offers for a video is listed in the data it loads, and each link carries the video's media id, which is also in the video's poster image. `x-hook.js` keeps the largest MP4 for each id, so Download saves exactly the video on screen at its best resolution. If it says the link isn't caught yet, reload the page or open the post on its own page.
+
+</details>
+
+<details>
+<summary><b>LinkedIn frames and download</b></summary>
+
+LinkedIn lists its MP4s (360p to 1080p) on the video itself, and their names carry the frame rate (`mp4-720p-30fp`), so the panel knows the rate before you press play. LinkedIn's player doesn't let other code read its frames, so for Copy Frame and GIFs the panel loads a hidden second copy of the same file, which LinkedIn's video server allows, and reads the exact same frame from it. Nothing of the page ends up in the picture.
+
+</details>
+
+<details>
 <summary><b>Frame rate detection</b></summary>
 
 Frame-exact stepping needs the exact frame rate. On YouTube, `yt-fps.js` asks the player which stream it is playing and reads that stream's frame rate (the same number as the "@24" in *Stats for nerds*), so it is right before you press play, at any speed, on watch pages, Shorts and hover previews. During an ad it follows the ad.
 
-YouTube reports whole numbers only, so while the video plays InstaFrame also times the real frames and switches 24 to 23.976 (or 30 to 29.97, 60 to 59.94) when the timing shows an NTSC film. On Instagram the timing is the only source. The panel shows where the rate came from: *from YouTube*, *detected* or *estimated*.
+YouTube reports whole numbers only, so while the video plays InstaFrame also times the real frames and switches 24 to 23.976 (or 30 to 29.97, 60 to 59.94) when the timing shows an NTSC film. On Instagram the timing is the only source. On LinkedIn the rate comes from the file's name. The panel shows where the rate came from: *from YouTube*, *from LinkedIn*, *detected* or *estimated*.
 
 </details>
 
@@ -125,6 +141,7 @@ content.js       The floating panel (shadow DOM), playhead, frames, GIF UI
 gif.js           Animated GIF encoder: median-cut palette + LZW, no dependencies
 hook.js          Instagram only: catches real MP4 links from the page's data
 yt-fps.js        YouTube only: reads the playing stream's frame rate from the player
+x-hook.js        X only: catches each video's MP4 links from the page's data
 background.js    Service worker: toggle, downloads, screenshot fallback
 scripts/         package.sh builds the release zip
 ```
@@ -145,7 +162,7 @@ No analytics, no tracking, no servers. Everything happens in your browser. See [
 
 ## Disclaimer
 
-InstaFrame is an independent project and isn't affiliated with Instagram, Meta, YouTube or Google. Download only videos you own or have permission to use, and respect each platform's terms.
+InstaFrame is an independent project and isn't affiliated with Instagram, Meta, YouTube, Google, X or LinkedIn. Download only videos you own or have permission to use, and respect each platform's terms.
 
 ## License
 
