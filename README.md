@@ -7,12 +7,12 @@
 **Frame-by-frame playhead for Instagram, YouTube, X and LinkedIn.**
 Scrub, step one frame at a time, grab full-resolution stills, make GIFs and download videos, right in the browser.
 
-[![Latest release](https://img.shields.io/github/v/release/sagarmohansingh02-cloud/instaframe?label=download&color=E1306C)](https://github.com/sagarmohansingh02-cloud/instaframe/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Sagarmohann/instaframe?label=download&color=E1306C)](https://github.com/Sagarmohann/instaframe/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)
 ![No dependencies](https://img.shields.io/badge/dependencies-none-success)
 
-[**Download**](https://github.com/sagarmohansingh02-cloud/instaframe/releases/latest) · [Install](#install) · [Features](#features) · [Shortcuts](#keyboard-shortcuts) · [Privacy](PRIVACY.md)
+[**Download**](https://github.com/Sagarmohann/instaframe/releases/latest) · [Install](#install) · [Features](#features) · [Shortcuts](#keyboard-shortcuts) · [Privacy](PRIVACY.md)
 
 </div>
 
@@ -38,7 +38,7 @@ Instagram and X give you no scrub bar, and none of these sites lets you step thr
 
 InstaFrame isn't on the Chrome Web Store yet, so install it in developer mode. It takes under a minute.
 
-1. **[Download the latest `InstaFrame-vX.Y.Z.zip`](https://github.com/sagarmohansingh02-cloud/instaframe/releases/latest)** and unzip it.
+1. **[Download the latest `InstaFrame-vX.Y.Z.zip`](https://github.com/Sagarmohann/instaframe/releases/latest)** and unzip it.
 2. Open **`chrome://extensions`**.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select the unzipped **`InstaFrame`** folder.
@@ -50,7 +50,7 @@ Works in Chrome, Edge, Brave, Arc and other Chromium browsers.
 <summary><b>Install from source</b></summary>
 
 ```bash
-git clone https://github.com/sagarmohansingh02-cloud/instaframe.git
+git clone https://github.com/Sagarmohann/instaframe.git
 ```
 
 Then follow steps 2 to 5 above and select the cloned `instaframe` folder. After changing the code, click the reload icon on the extension's card and reload the tab.
