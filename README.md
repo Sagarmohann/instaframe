@@ -166,4 +166,4 @@ InstaFrame is an independent project and isn't affiliated with Instagram, Meta, 
 
 ## License
 
-[MIT](LICENSE) © Sagarmohan Singh
+[MIT](LICENSE) © Sagarmohan
